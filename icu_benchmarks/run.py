@@ -36,7 +36,7 @@ def get_mode(mode: gin.REQUIRED):
 
 
 def main(my_args=tuple(sys.argv[1:])):
-    args, _ = build_parser().parse_known_args(my_args)
+    args, _ = build_parser().parse_known_args(my_args) #参数解析入口
     # Set arguments for wandb sweep
     if args.wandb_sweep:
         args = apply_wandb_sweep(args)
@@ -45,7 +45,7 @@ def main(my_args=tuple(sys.argv[1:])):
     log_format = "%(asctime)s - %(levelname)s - %(name)s : %(message)s"
     date_format = "%Y-%m-%d %H:%M:%S"
     verbose = args.verbose
-    setup_logging(date_format, log_format, verbose)
+    setup_logging(date_format, log_format, verbose) #设置日志格式
     # Get arguments
     data_dir = Path(args.data_dir)
     name = args.name
@@ -58,11 +58,11 @@ def main(my_args=tuple(sys.argv[1:])):
     modalities = args.modalities
     if modalities:
         logging.debug(f"Binding modalities: {modalities}")
-        gin.bind_parameter("preprocess.selected_modalities", modalities)
+        gin.bind_parameter("preprocess.selected_modalities", modalities) #绑定配置参数
     if args.label:
         logging.debug(f"Binding label: {args.label}")
         gin.bind_parameter("preprocess.label", args.label)
-    tasks, models = get_config_files(Path("configs"))
+    tasks, models = get_config_files(Path("configs")) # 选择任务&模型
     if task not in tasks or model not in models:
         raise ValueError(
             f"Invalid task or model. Task: {task} {'not ' if task not in tasks else ''} found. "
@@ -85,7 +85,7 @@ def main(my_args=tuple(sys.argv[1:])):
 
     pretrained_imputation_model = load_pretrained_imputation_model(args.pretrained_imputation)
     # Log imputation model to wandb
-    update_wandb_config(
+    update_wandb_config( # 初始化wandb,实验记录工具
         {
             "pretrained_imputation_model": (
                 pretrained_imputation_model.__class__.__name__ if pretrained_imputation_model is not None else "None"
@@ -148,10 +148,10 @@ def main(my_args=tuple(sys.argv[1:])):
             if args.experiment
             else [model_path, Path(f"configs/tasks/{task}.gin")]
         )
-        gin.parse_config_files_and_bindings(gin_config_files, args.hyperparams, finalize_config=False)
+        gin.parse_config_files_and_bindings(gin_config_files, args.hyperparams, finalize_config=False) # 加载gin配置
         log_full_line(f"Data directory: {data_dir.resolve()}", level=logging.INFO)
         run_dir = create_run_dir(log_dir)
-        choose_and_bind_hyperparameters_optuna(
+        choose_and_bind_hyperparameters_optuna( # 超参数优化
             do_tune=args.tune,
             data_dir=data_dir,
             log_dir=run_dir,
@@ -175,6 +175,7 @@ def main(my_args=tuple(sys.argv[1:])):
     log_full_line(mode_string, level=logging.INFO, char="=", num_newlines=3)
 
     start_time = datetime.now()
+    # 训练入口
     execute_repeated_cv(
         data_dir,
         run_dir,

@@ -8,7 +8,7 @@ import numpy as np
 import polars as pl
 import torch
 from joblib import load
-from pytorch_lightning import Trainer
+from pytorch_lightning import Trainer # 使用PyTorch Lightning 的训练框架
 from pytorch_lightning.callbacks import (
     EarlyStopping,
     LearningRateMonitor,
@@ -21,7 +21,7 @@ from torch.utils.data import DataLoader, Dataset, ConcatDataset
 
 from icu_benchmarks.constants import RunMode
 from icu_benchmarks.data.constants import DataSplit as DataSplit
-from icu_benchmarks.data.loader import (
+from icu_benchmarks.data.loader import ( # 根据任务类型选择不同 Dataset 类
     ImputationPandasDataset,
     PredictionPandasDataset,
     PredictionPolarsDataset,
@@ -104,6 +104,7 @@ def train_common(
 
     logging.info(f"Training model: {model.__name__}.")
 
+    # 根据当前任务类型，决定用哪种 Dataset 类来读取已经处理好的 data 也就是划分train/val/test等，取样本，然后转为tensor，返回给模型x，y
     dataset_classes: dict = {
         RunMode.imputation: ImputationPandasDataset,
         RunMode.classification: PredictionPolarsDataset if polars else PredictionPandasDataset,
@@ -119,7 +120,7 @@ def train_common(
     train_dataset, val_dataset = (
         assure_minimum_length(train_dataset),
         assure_minimum_length(val_dataset),
-    )
+    ) # PyTorch Dataset 对象 告诉模型“第 i 个训练样本怎么取”
     batch_size = min(batch_size, len(train_dataset), len(val_dataset))
 
     if not eval_only:
@@ -128,7 +129,7 @@ def train_common(
             f" {len(val_dataset)} samples."
         )
     logging.info(f"Using {num_workers} workers for data loading.")
-    train_loader = DataLoader(
+    train_loader = DataLoader( # DataLoader 对象 把很多样本组成 batch
         train_dataset,
         batch_size=batch_size,
         shuffle=True,
@@ -178,8 +179,8 @@ def train_common(
             strict=False,
             verbose=verbose,
         ),
-        ModelCheckpoint(log_dir, filename="model", save_top_k=1, save_last=True),
-        LearningRateMonitor(logging_interval="step"),
+        ModelCheckpoint(log_dir, filename="model", save_top_k=1, save_last=True), # 保存最好的模型和最后一个模型
+        LearningRateMonitor(logging_interval="step"), # 记录学习率的变化
     ]
     if verbose:
         callbacks.append(TQDMProgressBar(refresh_rate=min(100, len(train_loader) // 2)))

@@ -16,7 +16,7 @@ from .constants import DataSplit as DataSplit
 
 
 @gin.configurable("CommonPolarsDataset")
-class CommonPolarsDataset(Dataset):
+class CommonPolarsDataset(Dataset): 
     def __init__(
         self,
         data: dict,
@@ -56,8 +56,8 @@ class CommonPolarsDataset(Dataset):
         self.features_df = self.features_df[m_index + front + back]
 
         # calculate basic info for the data
-        self.num_stays = self.grouping_df[self.vars["GROUP"]].unique().shape[0]
-        self.maxlen = self.features_df.group_by([self.vars["GROUP"]]).len().max().item(0, 1)
+        self.num_stays = self.grouping_df[self.vars["GROUP"]].unique().shape[0] #当前 split 里有多少个 ICU stay
+        self.maxlen = self.features_df.group_by([self.vars["GROUP"]]).len().max().item(0, 1) #当前 split 里最长的时间序列长度
         self.mps = mps
         self.name = name
 
@@ -65,7 +65,7 @@ class CommonPolarsDataset(Dataset):
         self._cached_dataset = None
         if cache:
             logging.info(f"Caching {self.split} dataset in ram.")
-            self._cached_dataset = [self[i] for i in range(len(self))]
+            self._cached_dataset = [self[i] for i in range(len(self))] # 开启缓存就把self[i]对应的全部样本预先构造并缓存到_cached_dataset中
 
     def __len__(self) -> int:
         """
@@ -103,8 +103,8 @@ class PredictionPolarsDataset(CommonPolarsDataset):
         # that previously ran inside every __getitem__.
         GROUP = self.vars["GROUP"]
         LABEL = self.vars["LABEL"]
-        label_partitions = self.outcome_df.partition_by(GROUP, maintain_order=True)
-        feat_partitions = self.features_df.partition_by(GROUP, maintain_order=True)
+        label_partitions = self.outcome_df.partition_by(GROUP, maintain_order=True) # 把feature表按stay_id分开
+        feat_partitions = self.features_df.partition_by(GROUP, maintain_order=True) # 把label表按stay_id分开
         self._stay_order = [part[GROUP][0] for part in label_partitions]
         self._feat_arrays = {
             part[GROUP][0]: part.select(pl.exclude(GROUP)).to_numpy().astype(np.float32) for part in feat_partitions
@@ -116,7 +116,7 @@ class PredictionPolarsDataset(CommonPolarsDataset):
         for arr in self._label_arrays.values():
             arr.setflags(write=False)
 
-        self.ram_cache(ram_cache)
+        self.ram_cache(ram_cache) # 是否开启缓存
 
     def _build_item(self, idx: int) -> tuple[Tensor, Tensor, Tensor]:
         pad_value = 0.0
@@ -143,7 +143,7 @@ class PredictionPolarsDataset(CommonPolarsDataset):
 
         # check for (partially) unlabeled data
         nan_mask = np.isnan(labels)
-        labels[nan_mask] = -1
+        labels[nan_mask] = -1 #没有标签的时间步，不参与监督，不是真实标签，不算loss
         invalid_rows = nan_mask if labels.ndim == 1 else nan_mask.any(axis=-1)
         pad_mask[invalid_rows] = 0
 
@@ -151,7 +151,7 @@ class PredictionPolarsDataset(CommonPolarsDataset):
         labels = labels.astype(np.float32)
         data = window.astype(np.float32)
 
-        return from_numpy(data), from_numpy(labels), from_numpy(pad_mask)
+        return from_numpy(data), from_numpy(labels), from_numpy(pad_mask) #构造样本，特征窗口+标签序列+哪些时间步是有效的（补充的时间步无效）
 
     def __getitem__(self, idx: int) -> tuple[Tensor, Tensor, Tensor]:
         """Function to sample from the data split of choice. Used for deep learning implementations.
@@ -166,7 +166,7 @@ class PredictionPolarsDataset(CommonPolarsDataset):
             return self._cached_dataset[idx]
         return self._build_item(idx)
 
-    def get_balance(self) -> list:
+    def get_balance(self) -> list: # 给少数类更高权重，不然模型倾向全预测活
         """Return the weight balance for the split of interest.
 
         Returns:

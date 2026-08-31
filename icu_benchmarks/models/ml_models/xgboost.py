@@ -23,7 +23,7 @@ class XGBClassifier(MLWrapper):
     _explain_values = False
 
     def __init__(self, *args, **kwargs):
-        self.model = self.set_model_args(xgb.XGBClassifier, *args, **kwargs, device="cpu")
+        self.model = self.set_model_args(xgb.XGBClassifier, *args, **kwargs, device="cpu") # 用cpu跑
         super().__init__(*args, **kwargs)
 
     def predict(self, features):
@@ -46,7 +46,7 @@ class XGBClassifier(MLWrapper):
             callbacks.append(wandb_xgb())
         logging.debug(f"train_data: {train_data.shape}, train_labels: {train_labels.shape}")
         logging.debug(train_labels)
-        self.model.fit(train_data, train_labels, eval_set=[(val_data, val_labels)], verbose=False)
+        self.model.fit(train_data, train_labels, eval_set=[(val_data, val_labels)], verbose=False) # 真正的训练代码
         if self._explain_values:
             self.explainer = shap.TreeExplainer(self.model)
             self.train_shap_values = self.explainer(train_data)

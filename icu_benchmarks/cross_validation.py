@@ -8,25 +8,25 @@ import gin
 from pytorch_lightning import seed_everything
 
 from icu_benchmarks.constants import RunMode
-from icu_benchmarks.data.split_process_data import preprocess_data
-from icu_benchmarks.models.train import train_common
+from icu_benchmarks.data.split_process_data import preprocess_data # 负责数据预处理/数据划分
+from icu_benchmarks.models.train import train_common # 训练真正的模型
 from icu_benchmarks.models.utils import JsonResultLoggingEncoder
 from icu_benchmarks.run_utils import aggregate_results, log_full_line
 from icu_benchmarks.wandb_utils import wandb_log
 
 
-@gin.configurable
+@gin.configurable # gin集中管理参数，避免修改源码
 def execute_repeated_cv(
     data_dir: Path,
     log_dir: Path,
     seed: int,
-    eval_only: bool = False,
+    eval_only: bool = False, 
     train_size: Optional[int] = None,
     load_weights: bool = False,
     source_dir: Path = Path(""),
-    cv_repetitions: int = 5,
+    cv_repetitions: int = 5, # gin中配置了 交叉验证重复几轮
     cv_repetitions_to_train: Optional[int] = None,
-    cv_folds: int = 5,
+    cv_folds: int = 5, # gin中配置了 每轮分成几个fold
     cv_folds_to_train: Optional[int] = None,
     reproducible: bool = True,
     debug: bool = False,
@@ -90,7 +90,7 @@ def execute_repeated_cv(
             repetition_fold_dir.mkdir(parents=True, exist_ok=True)
 
             start_time = datetime.now()
-            data = preprocess_data(
+            data = preprocess_data( # 预处理数据
                 data_dir,
                 seed=seed,
                 debug=debug,
@@ -107,7 +107,7 @@ def execute_repeated_cv(
             )
             preprocess_time = datetime.now() - start_time
             start_time = datetime.now()
-            agg_loss += train_common(
+            agg_loss += train_common( #开始训练函数
                 data,
                 log_dir=repetition_fold_dir,
                 eval_only=eval_only,
@@ -127,7 +127,7 @@ def execute_repeated_cv(
                 f"FINISHED FOLD {fold_index}| PREPROCESSING DURATION {preprocess_time}| PROCEDURE DURATION {train_time}",
                 level=logging.INFO,
             )
-            durations = {
+            durations = { # 记录预处理时间，训练时间
                 "preprocessing_duration": preprocess_time,
                 "train_duration": train_time,
             }
@@ -148,4 +148,4 @@ def execute_repeated_cv(
             num_newlines=3,
         )
 
-    return agg_loss / (cv_repetitions_to_train * cv_folds_to_train)
+    return agg_loss / (cv_repetitions_to_train * cv_folds_to_train) # 返回训练的平均loss

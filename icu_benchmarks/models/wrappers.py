@@ -238,7 +238,7 @@ class DLWrapper(BaseModule, ABC):
 class DLPredictionWrapper(DLWrapper):
     """Interface for Deep Learning models."""
 
-    _supported_run_modes = [RunMode.classification, RunMode.regression]
+    _supported_run_modes = [RunMode.classification, RunMode.regression] # 用于分类/回归任务
 
     def __init__(
         self,
@@ -292,7 +292,7 @@ class DLPredictionWrapper(DLWrapper):
         # Output transform is not applied for contrib metrics, so we do our own.
         if self.run_mode == RunMode.classification:
             # Binary classification
-            if self.logit.out_features == 2:
+            if self.logit.out_features == 2: # 如果是二分类任务
                 self.output_transform = softmax_binary_output_transform
                 metrics = DLMetrics.BINARY_CLASSIFICATION
             else:
@@ -341,14 +341,14 @@ class DLPredictionWrapper(DLWrapper):
                 data = data.float().to(self.device)
         else:
             raise Exception("Loader should return either (data, label) or (data, label, mask)")
-        out = self(data)
+        out = self(data) # 这里调用模型forward（）
 
         # If aux_loss is present, it is returned as a tuple
         if len(out) == 2 and isinstance(out, tuple):
             out, aux_loss = out
         else:
             aux_loss = 0
-        # Get prediction and target
+        # Get prediction and target  #mask 的作用：控制哪些样本或时间窗口参与 loss 和 metric。
         prediction = torch.masked_select(out, mask.unsqueeze(-1)).reshape(-1, out.shape[-1]).to(self.device)
         target = torch.masked_select(labels, mask).to(self.device)
 
